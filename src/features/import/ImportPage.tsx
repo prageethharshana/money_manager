@@ -204,7 +204,7 @@ export function ImportPage() {
             <Button block onClick={() => fileInput.current?.click()} disabled={activeAccounts.length === 0}>
               <ImagePlus className="size-5" aria-hidden /> Choose or take photos
             </Button>
-            <p className="text-center text-xs text-muted">Up to {MAX_FILES} images at a time. Images are stored privately in your account.</p>
+            <p className="text-center text-xs text-muted">Up to {MAX_FILES} images at a time. Images are stored privately in your account and deleted after 30 days.</p>
           </div>
         )
       ) : (

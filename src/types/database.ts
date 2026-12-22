@@ -197,7 +197,7 @@ export type Database = {
           id: string
           raw_response: Json | null
           status: Database["public"]["Enums"]["import_status"]
-          storage_path: string
+          storage_path: string | null
           transaction_count: number | null
           updated_at: string
           user_id: string
@@ -209,7 +209,7 @@ export type Database = {
           id?: string
           raw_response?: Json | null
           status?: Database["public"]["Enums"]["import_status"]
-          storage_path: string
+          storage_path?: string | null
           transaction_count?: number | null
           updated_at?: string
           user_id?: string
@@ -220,7 +220,7 @@ export type Database = {
           id?: string
           raw_response?: Json | null
           status?: Database["public"]["Enums"]["import_status"]
-          storage_path?: string
+          storage_path?: string | null
           transaction_count?: number | null
           updated_at?: string
           user_id?: string
@@ -799,6 +799,12 @@ export type Database = {
           category_id: string
           total: number
           tx_count: number
+        }[]
+      }
+      expired_import_objects: {
+        Args: { p_days?: number; p_limit?: number }
+        Returns: {
+          name: string
         }[]
       }
       merchant_spending: {

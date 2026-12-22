@@ -43,7 +43,8 @@ src/
   sw.ts           Service worker (precache, offline navigation, push)
 supabase/
   migrations/     Schema, RLS, grants, functions, storage, cron (apply in order)
-  functions/      parse-transactions (Gemini), send-notifications (Web Push)
+  functions/      parse-transactions (Gemini), send-notifications (Web Push),
+                  cleanup-imports (deletes screenshots after 30 days)
   tests/          rls_isolation.sql: proves users can't see each other's data
 ```
 
@@ -137,9 +138,10 @@ npx supabase secrets set VAPID_PUBLIC_KEY=<public> VAPID_PRIVATE_KEY=<private> V
 npx supabase secrets set APP_TIMEZONE=Asia/Colombo
 
 npx supabase functions deploy send-notifications
+npx supabase functions deploy cleanup-imports      # deletes import screenshots after 30 days
 ```
 
-`supabase/config.jsonc` deploys `send-notifications` with `verify_jwt = false`, because pg_cron calls it without a user token. The function itself checks either a random secret stored in Supabase Vault (created by the migration) or the signed-in user's token.
+`supabase/config.jsonc` deploys `send-notifications` and `cleanup-imports` with `verify_jwt = false`, because pg_cron calls it without a user token. The function itself checks either a random secret stored in Supabase Vault (created by the migration) or the signed-in user's token.
 
 If you change the VAPID keys, existing devices must turn notifications off and on again.
 
@@ -198,7 +200,7 @@ Notifications only work from the Home Screen app, not from a Safari tab. Android
 ## Security notes
 
 - RLS is enabled on every table, and every policy is scoped to `auth.uid()`. Composite foreign keys stop a row from pointing at another user's account or category.
-- Screenshots go to a **private** bucket under `imports/<user-id>/…`; storage policies only allow that user's folder.
+- Screenshots go to a **private** bucket under `imports/<user-id>/…`; storage policies only allow that user's folder. They are **deleted automatically after 30 days** by the `cleanup-imports` function, which runs daily at 02:00 Sri Lanka time. The transactions created from them stay.
 - Gemini, VAPID private and service-role keys exist only as Edge Function secrets.
 - CSV export guards against spreadsheet formula injection.
 - Signing out clears all cached data on the device.

@@ -91,6 +91,7 @@ Deno.serve(async (req) => {
 
     const { data: batch } = await supabase.from('import_batches').select('*').eq('id', batchId).maybeSingle()
     if (!batch) throw new ApiError('not_found', 'Upload not found.', 404)
+    if (!batch.storage_path) throw new ApiError('not_found', 'This screenshot was deleted (images are kept for 30 days). Upload it again.', 404)
     await supabase.from('import_batches').update({ status: 'processing', error: null }).eq('id', batchId)
 
     const { data: file, error: fileError } = await supabase.storage.from('imports').download(batch.storage_path)

@@ -465,10 +465,11 @@
     // },
   },
 
-  // send-notifications is called by pg_cron (no user JWT); it verifies a vault secret
-  // or the user's token itself, so the gateway check is off for it.
+  // send-notifications and cleanup-imports are called by pg_cron (no user JWT); they verify a
+  // vault secret (or, for send-notifications, the user's token) themselves, so the gateway check is off.
   "functions": {
-    "send-notifications": { "verify_jwt": false }
+    "send-notifications": { "verify_jwt": false },
+    "cleanup-imports": { "verify_jwt": false }
   },
 
   "analytics": {
