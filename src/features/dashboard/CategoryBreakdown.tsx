@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link } from 'react-router'
 import { ChartPie } from 'lucide-react'
 import { Card } from '@/components/ui/Card'
@@ -7,13 +8,15 @@ import { formatMoney, fromCents, type Currency } from '@/lib/money'
 import type { DateRange } from '@/lib/dates'
 import { useCategories, useCategoryMap } from '@/features/categories/api'
 import { useCategorySpending, useSpendingByParent } from '@/features/budgets/api'
+import { DonutChart } from '@/features/dashboard/DonutChart'
 
 const MAX_ROWS = 6
 const OTHER_COLOR = '#94a3b8'
 
 /**
- * Part-to-whole of this month's spending: one segmented bar for the whole,
- * then a ranked list (name, share, amount) that doubles as legend and table.
+ * Part-to-whole of this month's spending: a donut (at most 6 slices, the tail folded
+ * into "Other") with the total in the middle, then a ranked list (name, share, amount)
+ * that doubles as legend and table. Tap a slice or hover a row to highlight it.
  * Each category keeps its own colour, so colour follows the entity, not its rank.
  */
 export function CategoryBreakdown({ currency, range }: { currency: Currency; range: DateRange }) {
@@ -21,6 +24,7 @@ export function CategoryBreakdown({ currency, range }: { currency: Currency; ran
   const categoryMap = useCategoryMap()
   const spending = useCategorySpending(currency, range)
   const byParent = useSpendingByParent(spending.data, categories)
+  const [active, setActive] = useState<string | null>(null)
 
   const all = [...byParent]
     .map(([id, total]) => {
@@ -34,6 +38,7 @@ export function CategoryBreakdown({ currency, range }: { currency: Currency; ran
   const rows = rest.length
     ? [...top, { id: 'other', total: rest.reduce((s, r) => s + r.total, 0), name: `Other (${rest.length})`, icon: 'circle-ellipsis', color: OTHER_COLOR }]
     : top
+  const activeRow = rows.find((r) => r.id === active) ?? null
 
   return (
     <Card title="Spending by category">
@@ -43,15 +48,15 @@ export function CategoryBreakdown({ currency, range }: { currency: Currency; ran
         <EmptyState icon={ChartPie} title="No spending yet this month" />
       ) : (
         <>
-          <p className="mb-2 text-2xl font-bold tabular-nums">{formatMoney(fromCents(grand), currency)}</p>
-          <div className="mb-4 flex h-4 w-full gap-0.5 overflow-hidden rounded-md" role="img" aria-label="Share of spending by category (listed below)">
-            {rows.map((r) => (
-              <div
-                key={r.id}
-                title={`${r.name}: ${Math.round((r.total / grand) * 100)}%`}
-                style={{ flexGrow: r.total, backgroundColor: r.color }}
-              />
-            ))}
+          <div className="mb-4">
+            <DonutChart
+              slices={rows.map((r) => ({ id: r.id, label: r.name, value: r.total, color: r.color }))}
+              active={activeRow?.id ?? null}
+              onActiveChange={setActive}
+              centerLabel={activeRow ? `${activeRow.name} · ${Math.round((activeRow.total / grand) * 100)}%` : 'Total spent'}
+              centerValue={formatMoney(fromCents(activeRow?.total ?? grand), currency)}
+              ariaLabel={`Spending by category, total ${formatMoney(fromCents(grand), currency)}. Categories are listed below.`}
+            />
           </div>
           <ul className="flex flex-col">
             {rows.map((r) => {
@@ -75,7 +80,12 @@ export function CategoryBreakdown({ currency, range }: { currency: Currency; ran
               )
               const linkable = r.id !== 'other'
               return (
-                <li key={r.id}>
+                <li
+                  key={r.id}
+                  onPointerEnter={(e) => e.pointerType === 'mouse' && setActive(r.id)}
+                  onPointerLeave={(e) => e.pointerType === 'mouse' && setActive(null)}
+                  className={`-mx-2 rounded-xl px-2 transition-colors ${active === r.id ? 'bg-surface-2' : ''}`}
+                >
                   {linkable ? (
                     <Link
                       to={`/transactions?category=${r.id}&from=${range.from}&to=${range.to}`}
